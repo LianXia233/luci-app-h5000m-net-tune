@@ -7,6 +7,7 @@
 # Optional env:
 #   SDK_DIR=/path/to/sdk      # or pass as first positional argument
 #   OUT_DIR=/path/to/out      # default: <project>/dist
+#   FAKEROOT=/path/to/wrapper # optional privilege wrapper (recommend running script with sudo instead)
 #   APK_SIGN_KEY=/path/key.pem  # optional RSA key for --sign (unsigned by default)
 set -eu
 
@@ -114,10 +115,10 @@ while IFS= read -r f; do
 	printf '%s %s\n' "$f" "$csum" >> "$IDIR/lib/apk/packages/$PKG_NAME.conffiles_static"
 done < "$IDIR/lib/apk/packages/$PKG_NAME.conffiles"
 
+# Run with root (sudo) by default so package files are owned by uid/gid 0.
+# Optional explicit wrapper: FAKEROOT=/path/to/wrapper (not auto-detected because
+# SDK's apk launcher already preloads runas.so and conflicts with system libfakeroot).
 FAKEROOT_BIN=${FAKEROOT:-}
-if [ -z "$FAKEROOT_BIN" ] && command -v fakeroot >/dev/null 2>&1; then
-	FAKEROOT_BIN=fakeroot
-fi
 
 set -- \
 	--info "name:$PKG_NAME" \

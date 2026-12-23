@@ -115,8 +115,9 @@ luci-app-h5000m-net-tune/
 在路由器上执行：
 
 ```bash
-# 上传 luci-app-h5000m-net-tune-1.0.0-r1.apk 到路由器 /tmp 后执行（未用构建者签名时加 --allow-untrusted）：
-apk add --allow-untrusted /tmp/luci-app-h5000m-net-tune-1.0.0-r1.apk
+# 上传 luci-app-h5000m-net-tune-1.0.0-r1.apk 到路由器 /tmp 后执行：
+# 未做仓库签名需 --allow-untrusted；apk 3.x 安装本地非仓库文件需 --force-non-repository：
+apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r1.apk
 
 # 卸载（保留用户 UCI 配置）：
 apk del luci-app-h5000m-net-tune

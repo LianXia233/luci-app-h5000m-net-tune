@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends fakeroot zstd curl ca-certificates file
+          sudo apt-get install -y --no-install-recommends zstd curl ca-certificates file
 
       - name: Download and extract ImmortalWrt mediatek/filogic SDK
         shell: bash
@@ -82,7 +82,8 @@ jobs:
         run: |
           set -euo pipefail
           OUT_DIR="$GITHUB_WORKSPACE/dist"
-          SDK_DIR="$SDK_DIR" OUT_DIR="$OUT_DIR" sh tools/build-apk.sh
+          sudo env SDK_DIR="$SDK_DIR" OUT_DIR="$OUT_DIR" sh tools/build-apk.sh
+          sudo chown -R "$(id -u):$(id -g)" "$OUT_DIR"
           ls -lh "$OUT_DIR"
 
       - name: Verify APK with apk add in isolated rootfs sandbox
@@ -92,15 +93,15 @@ jobs:
           SDK_APK="$SDK_DIR/staging_dir/host/bin/apk"
           WORK="$RUNNER_TEMP/apk-verify"
           TR="$WORK/rootfs"
-          mkdir -p "$WORK/empty" "$TR/etc/apk"
-          echo "aarch64_cortex-a53" > "$TR/etc/apk/arch"
+          sudo mkdir -p "$WORK/empty" "$TR/etc/apk"
+          echo "aarch64_cortex-a53" | sudo tee "$TR/etc/apk/arch" >/dev/null
 
           "$SDK_APK" mkpkg --info "name:luci-base" --info "version:1" --info "arch:aarch64_cortex-a53" --files "$WORK/empty" --output "$WORK/luci-base.apk"
           "$SDK_APK" mkpkg --info "name:rpcd" --info "version:1" --info "arch:aarch64_cortex-a53" --files "$WORK/empty" --output "$WORK/rpcd.apk"
-          "$SDK_APK" --root "$TR" --network=no add --initdb --scripts=no --allow-untrusted "$WORK/luci-base.apk" "$WORK/rpcd.apk"
+          sudo "$SDK_APK" --root "$TR" --network=no add --initdb --scripts=no --allow-untrusted --force-non-repository "$WORK/luci-base.apk" "$WORK/rpcd.apk"
 
           APK_FILE=$(ls "$GITHUB_WORKSPACE"/dist/luci-app-h5000m-net-tune-*.apk | head -1)
-          "$SDK_APK" --root "$TR" --network=no add --scripts=no --allow-untrusted "$APK_FILE"
+          sudo "$SDK_APK" --root "$TR" --network=no add --scripts=no --allow-untrusted --force-non-repository "$APK_FILE"
 
           test -f "$TR/etc/config/h5000m_net_tune"
           test -x "$TR/etc/init.d/h5000m-net-tune"
@@ -110,10 +111,11 @@ jobs:
           test -f "$TR/www/luci-static/resources/view/h5000m/net-tune.js"
           test -f "$TR/www/luci-static/resources/h5000m-net-tune/net-tune.css"
           file "$TR/usr/sbin/h5000m-net-tune" | grep -q "ARM aarch64"
-          grep -q "A:aarch64_cortex-a53" "$TR/lib/apk/db/installed"
+          sudo grep -q "A:aarch64_cortex-a53" "$TR/lib/apk/db/installed"
+          sudo grep -q "a:0:0:755" "$TR/lib/apk/db/installed"
           sh -n "$TR/etc/init.d/h5000m-net-tune"
           ! find "$TR" -name '*.lua' | grep -q .
-          "$SDK_APK" --root "$TR" info luci-app-h5000m-net-tune
+          sudo "$SDK_APK" --root "$TR" info luci-app-h5000m-net-tune
 
       - name: Upload workflow artifact
         uses: actions/upload-artifact@v4
