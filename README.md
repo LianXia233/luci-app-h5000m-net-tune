@@ -123,14 +123,14 @@ luci-app-h5000m-net-tune/
 `.apk` 包由 **GitHub Actions CI** 使用官方 ImmortalWrt `mediatek/filogic` SDK 内的 `apk-tools 3.0.5` 打包生成（APKv3 ADB 容器，非 ipk），并在 CI 内通过隔离 rootfs 沙箱 `apk add` 实测安装校验。
 
 - Release 下载页：<https://github.com/LianXia233/luci-app-h5000m-net-tune/releases>
-- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r3.apk`（附同名 `.sha256` 校验文件）
+- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r4.apk`（附同名 `.sha256` 校验文件）
 
 在路由器上执行：
 
 ```bash
-# 上传 luci-app-h5000m-net-tune-1.0.0-r3.apk 到路由器 /tmp 后执行：
+# 上传 luci-app-h5000m-net-tune-1.0.0-r4.apk 到路由器 /tmp 后执行：
 # 未做仓库签名需 --allow-untrusted；apk 3.x 安装本地非仓库文件需 --force-non-repository：
-apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r3.apk
+apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r4.apk
 
 # 卸载（保留用户 UCI 配置）：
 apk del luci-app-h5000m-net-tune

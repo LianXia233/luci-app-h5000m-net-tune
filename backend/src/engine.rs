@@ -8,7 +8,7 @@ use std::process::Stdio;
 use tokio::process::Command;
 use tokio::time::{timeout, Duration};
 
-const LOG_MESSAGE: &str = "Applied IRQ affinity + packet steering + TCP sysctl stability tune";
+const LOG_MESSAGE: &str = "已完成中断分配与网络稳定性调优";
 
 async fn run_cmd(name: &str, program: &str, args: &[&str], timeout_secs: u64) -> CommandOutcome {
     let fut = Command::new(program)

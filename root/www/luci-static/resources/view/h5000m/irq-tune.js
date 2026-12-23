@@ -9,7 +9,7 @@
 // no manual regex, cpulist or path input is required from the user.
 
 var BACKEND_BIN = '/usr/sbin/h5000m-net-tune';
-var CSS_URL = '/luci-static/resources/h5000m-net-tune/net-tune.css?v=1.0.0-r3';
+var CSS_URL = '/luci-static/resources/h5000m-net-tune/net-tune.css?v=1.0.0-r4';
 var SVG_NS = 'http://www.w3.org/2000/svg';
 
 var CPU_PALETTE = [
@@ -604,7 +604,7 @@ return view.extend({
 			el('div', { class: 'hnt-kpi clickable', click: function() { self.toggleGlobal('packet_steering'); } }, [
 				el('div', { class: 'hnt-kpi-top' }, [
 					el('span', { class: 'hnt-kpi-ico teal' }, [ icon('zap', 18) ]),
-					el('span', { class: 'hnt-kpi-label', text: '数据包转向 Steering' }),
+					el('span', { class: 'hnt-kpi-label', text: '数据包分流' }),
 					badge(cfg.packet_steering ? '策略开启' : '策略关闭', cfg.packet_steering ? 'ok' : 'neutral')
 				]),
 				el('div', { class: 'hnt-kpi-val', text: cfg.packet_steering ? '已分流至全核' : '单核收包模式' }),
@@ -716,7 +716,7 @@ return view.extend({
 	drawPresetTopology: function(preset, maxCpu) {
 		var svg = svgEl('svg', { viewBox: '0 0 210 108', class: 'hnt-preset-topo', 'aria-hidden': 'true' });
 		var keys = ['usb5g', 'wifi', 'eth', 'emmc'];
-		var labels = ['5G', 'WiFi', '网口', '存储'];
+		var labels = ['5G', 'Wi-Fi', '网口', '存储'];
 		var ys = [17, 41, 65, 89];
 		var cpuY = [];
 		for (var c = 0; c < maxCpu; c++) cpuY.push(17 + (maxCpu === 1 ? 0 : c * (72 / Math.max(1, maxCpu - 1))));
@@ -1513,7 +1513,7 @@ return view.extend({
 		var switchCards = el('div', { class: 'hnt-sysctl-switches' }, [
 			el('div', { class: 'hnt-toggle-card' }, [
 				el('div', {}, [
-					el('div', { class: 'hnt-toggle-title', text: '原生数据包转向（packet_steering）' }),
+					el('div', { class: 'hnt-toggle-title', text: '网络收包分流' }),
 					el('div', { class: 'hnt-muted-sm', text: '将网络收包软中断分发到多个 CPU 核心处理，提升 5G 高并发转发吞吐' })
 				]),
 				toggleSwitch(cfg.packet_steering, function(v) {
@@ -1522,7 +1522,7 @@ return view.extend({
 			]),
 			el('div', { class: 'hnt-toggle-card' }, [
 				el('div', {}, [
-					el('div', { class: 'hnt-toggle-title', text: 'TCP 稳定性内核参数（sysctl）' }),
+					el('div', { class: 'hnt-toggle-title', text: '网络稳定性参数' }),
 					el('div', { class: 'hnt-muted-sm', text: '调整收包队列、SYN 半连接队列及 TCP 连接回收超时参数' })
 				]),
 				toggleSwitch(cfg.sysctl_enabled, function(v) {
@@ -1553,15 +1553,20 @@ return view.extend({
 		clear(this.logHost);
 		var logs = this.data.recent_logs || [];
 		if (!logs.length) {
-			this.logHost.appendChild(this.emptyState('暂无插件 syslog 记录（执行一次调优后会自动生成）'));
+			this.logHost.appendChild(this.emptyState('暂无运行记录（执行一次调优后会自动生成）'));
 			return;
 		}
 		var list = el('div', { class: 'hnt-log-list' });
 		logs.slice().reverse().forEach(function(line) {
 			var m = line.match(/^([A-Za-z]+\s+\d+\s+[\d:]+)\s+(\S+)\s+(.*)$/);
+			var msg = m ? m[3] : line;
+			msg = msg.replace(/^h5000m-net-tune(?:\[\d+\])?:\s*/, '');
+			if (/Applied IRQ affinity \+ packet steering \+ TCP sysctl stability tune/.test(msg)) {
+				msg = '已完成中断分配与网络稳定性调优';
+			}
 			list.appendChild(el('div', { class: 'hnt-log-row' }, [
 				el('span', { class: 'hnt-log-time', text: m ? m[1] : '' }),
-				el('div', { class: 'hnt-log-msg', text: m ? m[3] : line })
+				el('div', { class: 'hnt-log-msg', text: msg })
 			]));
 		});
 		this.logHost.appendChild(list);
