@@ -1,0 +1,6 @@
+backend/target/
+bin/
+*.ipk
+*.apk
+__pycache__/
+.DS_Store
