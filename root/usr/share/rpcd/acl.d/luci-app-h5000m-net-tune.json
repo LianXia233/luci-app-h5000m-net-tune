@@ -1,0 +1,17 @@
+{
+	"luci-app-h5000m-net-tune": {
+		"description": "Grant access to H5000M IRQ affinity and network tune backend",
+		"read": {
+			"file": {
+				"/usr/sbin/h5000m-net-tune": [ "exec" ]
+			},
+			"uci": [ "h5000m_net_tune" ]
+		},
+		"write": {
+			"file": {
+				"/usr/sbin/h5000m-net-tune": [ "exec" ]
+			},
+			"uci": [ "h5000m_net_tune" ]
+		}
+	}
+}

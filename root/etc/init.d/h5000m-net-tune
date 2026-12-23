@@ -1,0 +1,25 @@
+#!/bin/sh /etc/rc.common
+# H5000M IRQ affinity & native packet steering tune (Rust/Tokio backend + LuCI)
+# Replaces the legacy inline shell logic; boot order and semantics preserved.
+
+START=30
+STOP=90
+
+BIN=/usr/sbin/h5000m-net-tune
+
+start() {
+	[ -x "$BIN" ] || return 0
+	"$BIN" init-config >/dev/null 2>&1
+	"$BIN" apply >/dev/null 2>&1
+	return 0
+}
+
+restart() {
+	[ -x "$BIN" ] || return 0
+	"$BIN" apply >/dev/null 2>&1
+	return 0
+}
+
+stop() {
+	return 0
+}

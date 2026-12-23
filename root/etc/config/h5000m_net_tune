@@ -1,0 +1,29 @@
+config tune 'global'
+	option packet_steering '1'
+	option sysctl_enabled '1'
+	option sysctl_file '/etc/sysctl.d/99-h5000m-stability.conf'
+	option log_tag 'h5000m-net-tune'
+
+config rule
+	option enabled '1'
+	option label 'USB xHCI (5G NCM)'
+	option pattern 'xhci-hcd:'
+	option cpus '1'
+
+config rule
+	option enabled '1'
+	option label 'Wi-Fi mt7996e'
+	option pattern 'mt7996e'
+	option cpus '2'
+
+config rule
+	option enabled '1'
+	option label 'Ethernet 15100000.ethernet'
+	option pattern '15100000.ethernet'
+	option cpus '3'
+
+config rule
+	option enabled '1'
+	option label 'eMMC 11230000.mmc'
+	option pattern '11230000.mmc'
+	option cpus '3'
