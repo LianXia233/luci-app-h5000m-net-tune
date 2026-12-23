@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | ![场景方案与核心负载总览](docs/screenshots/overview-presets-light.jpg) | ![设备分组与核心选择](docs/screenshots/device-rules-dark.jpg) | ![中断热力矩阵](docs/screenshots/heatmap-light.jpg) |
 
-新版界面采用纯可视化交互：全页无文本输入框，通过场景预设拓扑卡片、CPU 核心胶囊多选、分组单独下发与三种实时监控视图（设备卡片 / CPU 热力矩阵 / 亲和性对照表）完成全部调优操作，并适配浅色与暗色主题。
+新版界面采用纯可视化交互：全页无文本输入框，通过场景预设拓扑卡片、CPU 核心胶囊多选、分组单独下发与三种实时监控视图（设备卡片 / CPU 热力矩阵 / 亲和性对照表）完成全部调优操作，并适配浅色与暗色主题。界面与运行日志均为中文，历史英文日志会自动映射为中文显示。
 
 ## 1. 插件目录结构
 
@@ -26,6 +26,7 @@ luci-app-h5000m-net-tune/
 ├── README.md                                  # 项目说明文档
 ├── LICENSE                                    # MIT 许可证
 ├── .gitignore                                 # 忽略 Rust target 与本地构建缓存
+├── docs/screenshots/                          # README 界面预览截图（浅色 / 暗色 / 热力矩阵）
 ├── .github/
 │   └── workflows/
 │       └── build-apk.yml                      # GitHub Actions：官方 SDK 打包 APKv3 并上传 GitHub Release
@@ -86,10 +87,10 @@ luci-app-h5000m-net-tune/
 
 | 文件 | 职责 |
 |---|---|
-| `view/h5000m/irq-tune.js` | 可视化零手填 LuCI 视图：场景预设卡（内嵌 SVG 拓扑图）、设备分组卡片（彩色 CPU 胶囊多选，自动生成合法 cpulist）、三种中断监控视图（设备卡片 / CPU 热力矩阵 / 亲和性对照表）、实时速率采样、分类与核心聚焦筛选、弹窗式单次绑定、中文结构化执行报告与轻提示。全页 **0 个文本输入框**，无需填写正则、CPU 列表或文件路径；自动识别已有硬件中断供点选添加分组。所有文本经 `textContent` 写入，不拼 HTML，零注入面。 |
-| `h5000m-net-tune/net-tune.css` | 独立样式表：复用 LuCI Vantage 主题变量（`--s1/--s2/--line/--accent/--ok/--warn/--info` 等），原生支持浅色与暗色模式，带响应式网格与吸顶操作栏，由 JS 动态挂载带版本参数的 `<link>` 引入。 |
+| `view/h5000m/irq-tune.js` | 可视化零手填 LuCI 视图：场景预设卡（内嵌 SVG 拓扑图）、设备分组卡片（彩色 CPU 胶囊多选，自动生成合法 cpulist）、三种中断监控视图（设备卡片 / CPU 热力矩阵 / 亲和性对照表）、实时速率采样、分类与核心聚焦筛选、弹窗式单次绑定、中文结构化执行报告、中文运行日志与轻提示。全页 **0 个文本输入框**，无需填写正则、CPU 列表或文件路径；自动识别已有硬件中断供点选添加分组。界面全中文，旧版英文日志会自动映射为中文；所有文本经 `textContent` 写入，不拼 HTML，零注入面。 |
+| `h5000m-net-tune/net-tune.css` | 独立样式表：复用 LuCI Vantage 主题变量（`--s1/--s2/--line/--accent/--ok/--warn/--info` 等），原生支持浅色与暗色模式，带响应式网格与吸顶操作栏，由 JS 动态挂载带版本参数（`?v=1.0.0-r4`）的 `<link>` 引入。 |
 
-> **视图路径与缓存说明**：自 `1.0.0-r3` 起视图模块路径为 `h5000m/irq-tune`（文件 `irq-tune.js`），菜单 JSON 的 `action.path` 同步指向它；安装脚本会清理旧版 `net-tune.js` 并 `touch` 新静态文件，避免浏览器因旧 Last-Modified 启发式缓存继续使用旧页面。此外，Hero 主标题使用带 `role="heading"` 的容器元素，避免 Vantage 的重复标题自动隐藏规则（`.vt-repeat`）将其折叠为 1px。
+> **视图路径与缓存说明**：自 `1.0.0-r3` 起视图模块路径为 `h5000m/irq-tune`（文件 `irq-tune.js`），菜单 JSON 的 `action.path` 同步指向它；安装脚本会清理旧版 `net-tune.js` 并 `touch` 新静态文件，避免浏览器因旧 Last-Modified 启发式缓存继续使用旧页面；静态样式表通过版本参数避免缓存。此外，Hero 主标题使用带 `role="heading"` 的容器元素，避免 Vantage 的重复标题自动隐藏规则（`.vt-repeat`）将其折叠为 1px。
 
 ## 3. 与原实现的一致性
 
@@ -103,7 +104,7 @@ luci-app-h5000m-net-tune/
 2. **写入目标与容错**：与原脚本 `echo "$cpu" > /proc/irq/$irq/smp_affinity_list 2>/dev/null` 一致写入同一节点，写入失败不中断后续流程，而是记录到 `ApplyReport` 供前端显示。
 3. **packet_steering**：若 `network.globals.packet_steering` 不为 `1` 则设为 `1`，随后只要 `/etc/init.d/packet_steering` 可执行就执行 `reload`。
 4. **sysctl**：仅当 `/etc/sysctl.d/99-h5000m-stability.conf` 存在时，应用其中的 `key = value` 参数（等价 `sysctl -p`）。
-5. **日志与开机语义**：写入原文案 `Applied IRQ affinity + packet steering + TCP sysctl stability tune`；`init.d` 保持 `START=30`、`STOP=90`、`stop()` 为 no-op，`start()` 先 `init-config` 再 `apply`，`restart()` 直接 `apply`。
+5. **日志与开机语义**：每次应用写入中文日志「已完成中断分配与网络稳定性调优」（对应原英文文案，触发时机与语义一致，前端对历史英文日志自动映射为中文）；`init.d` 保持 `START=30`、`STOP=90`、`stop()` 为 no-op，`start()` 先 `init-config` 再 `apply`，`restart()` 直接 `apply`。
 6. **增强而非改变**：后端额外回读 `effective_affinity_list` 并对比目标 CPU 集合，前端会明确提示类似 `mt7996e` 这类 MSI 中断“写入未生效”的真实状态（原脚本静默忽略，无法察觉）。
 
 ## 4. LuCI 接入点（零 LUA）
@@ -148,8 +149,8 @@ apk del luci-app-h5000m-net-tune
 
 交付包已包含交叉编译好的 **aarch64 纯静态 musl 二进制**（无动态库依赖），可从 GitHub Releases 直接下载：
 
-- 下载地址：<https://github.com/LianXia233/luci-app-h5000m-net-tune/releases>（资产文件 `luci-app-h5000m-net-tune-1.0.0-aarch64.tar.gz`）
-- 源码克隆：`git clone https://github.com/LianXia233/luci-app-h5000m-net-tune.git`（仓库 `root/usr/sbin/` 内同样附带预编译二进制）
+- 下载地址：<https://github.com/LianXia233/luci-app-h5000m-net-tune/releases>（资产文件 `luci-app-h5000m-net-tune-1.0.0-aarch64.tar.gz`，内容对应 `1.0.0-r4`）
+- 源码克隆：`git clone https://github.com/LianXia233/luci-app-h5000m-net-tune.git`（仓库 `root/usr/sbin/` 内同样附带 `1.0.0-r4` 预编译二进制）
 
 ```bash
 # 在电脑上把 tar.gz 上传到路由器后，在路由器上执行：
