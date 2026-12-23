@@ -1,0 +1,138 @@
+name: build-apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "上传到哪个 Release 标签（默认 v1.0.0）"
+        type: string
+        required: false
+        default: "v1.0.0"
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: build-apk-${{ github.ref_name }}-${{ inputs.release_tag }}
+  cancel-in-progress: false
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    env:
+      IMMORTALWRT_SDK_URL: ${{ vars.IMMORTALWRT_SDK_URL }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Resolve release tag and check version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          PKG_VER=$(sed -n 's/^PKG_VERSION:=//p' Makefile | head -1 | tr -d ' \r')
+          if [ "${{ github.ref_type }}" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="${{ inputs.release_tag }}"
+            TAG="${TAG:-v${PKG_VER}}"
+          fi
+          if [ "$TAG" != "v${PKG_VER}" ]; then
+            echo "Release 标签 ($TAG) 必须与 Makefile PKG_VERSION (v${PKG_VER}) 一致" >&2
+            exit 1
+          fi
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Target release tag: $TAG (package version ${PKG_VER})"
+
+      - name: Install packaging host dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends fakeroot zstd curl ca-certificates file
+
+      - name: Download and extract ImmortalWrt mediatek/filogic SDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_URL="${IMMORTALWRT_SDK_URL:-}"
+          if [ -z "$SDK_URL" ]; then
+            BASE_URL="https://downloads.immortalwrt.org/snapshots/targets/mediatek/filogic"
+            SDK_NAME=$(curl -fsSL --retry 3 "$BASE_URL/" | grep -oE 'immortalwrt-sdk-[^"]+Linux-x86_64\.tar\.zst' | sort -u | head -1)
+            if [ -z "$SDK_NAME" ]; then
+              echo "Failed to discover ImmortalWrt SDK filename" >&2
+              exit 1
+            fi
+            SDK_URL="$BASE_URL/$SDK_NAME"
+          fi
+          echo "SDK URL: $SDK_URL"
+          mkdir -p "$RUNNER_TEMP/sdk"
+          curl -fL --retry 5 --retry-all-errors -o "$RUNNER_TEMP/sdk/sdk.tar.zst" "$SDK_URL"
+          tar --zstd -xf "$RUNNER_TEMP/sdk/sdk.tar.zst" -C "$RUNNER_TEMP/sdk"
+          SDK_DIR=$(find "$RUNNER_TEMP/sdk" -maxdepth 1 -type d -name 'immortalwrt-sdk-*' | head -1)
+          test -n "$SDK_DIR"
+          "$SDK_DIR/staging_dir/host/bin/apk" --version
+          echo "SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
+
+      - name: Build OpenWrt APK (aarch64_cortex-a53)
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT_DIR="$GITHUB_WORKSPACE/dist"
+          SDK_DIR="$SDK_DIR" OUT_DIR="$OUT_DIR" sh tools/build-apk.sh
+          ls -lh "$OUT_DIR"
+
+      - name: Verify APK with apk add in isolated rootfs sandbox
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDK_APK="$SDK_DIR/staging_dir/host/bin/apk"
+          WORK="$RUNNER_TEMP/apk-verify"
+          TR="$WORK/rootfs"
+          mkdir -p "$WORK/empty" "$TR/etc/apk"
+          echo "aarch64_cortex-a53" > "$TR/etc/apk/arch"
+
+          "$SDK_APK" mkpkg --info "name:luci-base" --info "version:1" --info "arch:aarch64_cortex-a53" --files "$WORK/empty" --output "$WORK/luci-base.apk"
+          "$SDK_APK" mkpkg --info "name:rpcd" --info "version:1" --info "arch:aarch64_cortex-a53" --files "$WORK/empty" --output "$WORK/rpcd.apk"
+          "$SDK_APK" --root "$TR" --network=no add --initdb --scripts=no --allow-untrusted "$WORK/luci-base.apk" "$WORK/rpcd.apk"
+
+          APK_FILE=$(ls "$GITHUB_WORKSPACE"/dist/luci-app-h5000m-net-tune-*.apk | head -1)
+          "$SDK_APK" --root "$TR" --network=no add --scripts=no --allow-untrusted "$APK_FILE"
+
+          test -f "$TR/etc/config/h5000m_net_tune"
+          test -x "$TR/etc/init.d/h5000m-net-tune"
+          test -x "$TR/usr/sbin/h5000m-net-tune"
+          test -f "$TR/usr/share/luci/menu.d/luci-app-h5000m-net-tune.json"
+          test -f "$TR/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json"
+          test -f "$TR/www/luci-static/resources/view/h5000m/net-tune.js"
+          test -f "$TR/www/luci-static/resources/h5000m-net-tune/net-tune.css"
+          file "$TR/usr/sbin/h5000m-net-tune" | grep -q "ARM aarch64"
+          grep -q "A:aarch64_cortex-a53" "$TR/lib/apk/db/installed"
+          sh -n "$TR/etc/init.d/h5000m-net-tune"
+          ! find "$TR" -name '*.lua' | grep -q .
+          "$SDK_APK" --root "$TR" info luci-app-h5000m-net-tune
+
+      - name: Upload workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: luci-app-h5000m-net-tune-apk
+          path: |
+            dist/*.apk
+            dist/*.apk.sha256
+          if-no-files-found: error
+
+      - name: Upload APK to GitHub Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          TAG="${{ steps.meta.outputs.tag }}"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --title "$TAG" --notes "OpenWrt aarch64_cortex-a53 预编译安装包。" --target "$GITHUB_SHA"
+          fi
+          gh release upload "$TAG" dist/*.apk dist/*.apk.sha256 --clobber
+          gh release view "$TAG" --json assets

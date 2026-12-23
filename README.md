@@ -18,6 +18,9 @@ luci-app-h5000m-net-tune/
 ├── README.md                                  # 项目说明文档
 ├── LICENSE                                    # MIT 许可证
 ├── .gitignore                                 # 忽略 Rust target 与本地构建缓存
+├── .github/
+│   └── workflows/
+│       └── build-apk.yml                      # GitHub Actions：官方 SDK 打包 APKv3 并上传 GitHub Release
 ├── backend/                                   # Rust/Tokio 后端 crate（纯 Rust 依赖，可静态 musl 编译）
 │   ├── Cargo.toml                             # 依赖：tokio / serde / serde_json / regex（无 C/OpenSSL 依赖）
 │   └── src/
@@ -46,6 +49,7 @@ luci-app-h5000m-net-tune/
 │   │           └── luci-app-h5000m-net-tune.json  # rpcd ACL（file.exec 与 UCI 权限）
 └── tools/
     ├── build-musl.sh                          # 在 Linux 构建机交叉编译 musl 静态后端
+    ├── build-apk.sh                           # 调用官方 SDK 的 apk 工具产出 APKv3 包（aarch64_cortex-a53，LF）
     ├── make-tarball.sh                        # 生成安装压缩包
     ├── install-target.sh                      # 在目标路由器执行的一键安装（备份旧 init）
     └── uninstall-target.sh                    # 卸载并恢复原 init 脚本（可选 --purge 清理配置）
@@ -101,7 +105,32 @@ luci-app-h5000m-net-tune/
 
 ## 5. 安装方式（任选其一）
 
-### 方式 A：直接安装到目标路由器（推荐，兼容本机 apk 环境，无需 SDK）
+### 方式 A：安装 OpenWrt APK 包（推荐，包管理器管理依赖/卸载/升级，架构 `aarch64_cortex-a53`）
+
+`.apk` 包由 **GitHub Actions CI** 使用官方 ImmortalWrt `mediatek/filogic` SDK 内的 `apk-tools 3.0.5` 打包生成（APKv3 ADB 容器，非 ipk），并在 CI 内通过隔离 rootfs 沙箱 `apk add` 实测安装校验。
+
+- Release 下载页：<https://github.com/LianXia233/luci-app-h5000m-net-tune/releases>
+- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r1.apk`（附同名 `.sha256` 校验文件）
+
+在路由器上执行：
+
+```bash
+# 上传 luci-app-h5000m-net-tune-1.0.0-r1.apk 到路由器 /tmp 后执行（未用构建者签名时加 --allow-untrusted）：
+apk add --allow-untrusted /tmp/luci-app-h5000m-net-tune-1.0.0-r1.apk
+
+# 卸载（保留用户 UCI 配置）：
+apk del luci-app-h5000m-net-tune
+```
+
+说明：包内 `post-install` 会自动启用开机自启（`START=30`）、重启 `rpcd` 并清理 LuCI 菜单缓存；`/etc/config/h5000m_net_tune` 声明为 `conffiles`，升级包不会覆盖已修改的配置。已实测确认目标机现有的 `/etc/init.d/h5000m-net-tune` 不属于任何已安装 apk 包，因此安装本包会直接接管覆盖、无文件冲突（如需留档原脚本可先执行 `cp -p /etc/init.d/h5000m-net-tune /root/h5000m-net-tune.init.orig.bak`）。包默认未做 RSA 签名（`apk mkpkg` 未传 `--sign`），如自行持有密钥可设置 `APK_SIGN_KEY=/path/key.pem` 重新打包。
+
+**CI 产出说明**（工作流 `.github/workflows/build-apk.yml`）：
+
+1. 推送 `v<版本>` 标签（例如 `v1.0.0`，必须与 `Makefile` 的 `PKG_VERSION` 一致）自动触发构建并上传 `.apk` 与 `.apk.sha256` 到对应 Release；若 Release 不存在则自动创建。
+2. 也可在 GitHub 仓库 **Actions → build-apk → Run workflow** 手动触发，输入目标 `release_tag`（默认 `v1.0.0`），即可把新产出的 APK 上传到已有 Release。
+3. 每次构建同时生成可下载的 Actions Artifacts（`luci-app-h5000m-net-tune-apk`）。
+
+### 方式 B：使用 tar.gz 直接部署到目标路由器（免 apk，兼容 opkg/apk 环境）
 
 交付包已包含交叉编译好的 **aarch64 纯静态 musl 二进制**（无动态库依赖），可从 GitHub Releases 直接下载：
 
@@ -124,7 +153,7 @@ sh /tmp/luci-app-h5000m-net-tune/tools/uninstall-target.sh
 sh /tmp/luci-app-h5000m-net-tune/tools/uninstall-target.sh --purge
 ```
 
-### 方式 B：使用 OpenWrt / ImmortalWrt SDK 构建正式安装包（.apk 或 .ipk）
+### 方式 C：使用 OpenWrt / ImmortalWrt SDK 构建正式安装包（.apk 或 .ipk）
 
 将本目录复制到 SDK 的 `package/luci-app-h5000m-net-tune/`：
 

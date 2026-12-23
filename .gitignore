@@ -1,5 +1,6 @@
 backend/target/
 bin/
+dist/
 *.ipk
 *.apk
 __pycache__/
