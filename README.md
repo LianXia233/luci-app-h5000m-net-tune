@@ -10,6 +10,14 @@
 
 仓库地址：<https://github.com/LianXia233/luci-app-h5000m-net-tune>
 
+## 界面预览
+
+| 场景方案与核心负载总览（浅色） | 设备分组与核心选择（暗色） | 中断热力矩阵 |
+| --- | --- | --- |
+| ![场景方案与核心负载总览](docs/screenshots/overview-presets-light.jpg) | ![设备分组与核心选择](docs/screenshots/device-rules-dark.jpg) | ![中断热力矩阵](docs/screenshots/heatmap-light.jpg) |
+
+新版界面采用纯可视化交互：全页无文本输入框，通过场景预设拓扑卡片、CPU 核心胶囊多选、分组单独下发与三种实时监控视图（设备卡片 / CPU 热力矩阵 / 亲和性对照表）完成全部调优操作，并适配浅色与暗色主题。
+
 ## 1. 插件目录结构
 
 ```text
