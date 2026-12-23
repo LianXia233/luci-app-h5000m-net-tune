@@ -89,7 +89,7 @@ jobs:
       - name: Verify APK with apk add in isolated rootfs sandbox
         shell: bash
         run: |
-          set -euo pipefail
+          set -euxo pipefail
           SDK_APK="$SDK_DIR/staging_dir/host/bin/apk"
           WORK="$RUNNER_TEMP/apk-verify"
           TR="$WORK/rootfs"
@@ -110,7 +110,18 @@ jobs:
           test -f "$TR/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json"
           test -f "$TR/www/luci-static/resources/view/h5000m/net-tune.js"
           test -f "$TR/www/luci-static/resources/h5000m-net-tune/net-tune.css"
-          file "$TR/usr/sbin/h5000m-net-tune" | grep -q "ARM aarch64"
+          python3 - "$TR/usr/sbin/h5000m-net-tune" <<'PYEOF'
+          import struct, sys
+          d = open(sys.argv[1], 'rb').read()
+          assert d[:4] == b'\x7fELF' and d[4] == 2, 'not ELF64'
+          e_machine = struct.unpack_from('<H', d, 18)[0]
+          assert e_machine == 0xb7, f'e_machine={hex(e_machine)} != AArch64'
+          phoff = struct.unpack_from('<Q', d, 32)[0]
+          phentsize, phnum = struct.unpack_from('<HH', d, 54)
+          types = [struct.unpack_from('<I', d, phoff + i * phentsize)[0] for i in range(phnum)]
+          assert 3 not in types, 'PT_INTERP present (not static)'
+          print('ELF check OK: static AArch64')
+          PYEOF
           sudo grep -q "A:aarch64_cortex-a53" "$TR/lib/apk/db/installed"
           sudo grep -q "a:0:0:755" "$TR/lib/apk/db/installed"
           sh -n "$TR/etc/init.d/h5000m-net-tune"

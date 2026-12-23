@@ -50,6 +50,9 @@ mkdir -p "$IDIR/lib/apk/packages" "$ADIR"
 
 # Install rootfs payload (mirrors Package/install in Makefile).
 cp -a "$ROOT_DIR/root/." "$IDIR/"
+if [ "$(id -u)" = "0" ]; then
+	chown -R 0:0 "$IDIR"
+fi
 find "$IDIR" -type d -exec chmod 0755 {} +
 chmod 0755 "$IDIR/usr/sbin/h5000m-net-tune" "$IDIR/etc/init.d/h5000m-net-tune"
 chmod 0644 \
