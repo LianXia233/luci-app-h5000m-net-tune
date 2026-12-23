@@ -78,10 +78,20 @@ export pkgname="$PKG_NAME"
 add_group_and_user
 default_postinst
 [ -n "\${IPKG_INSTROOT}" ] && exit 0
+# apk protects pre-existing untracked files in /etc as .apk-new; adopt our init script.
+if [ -f /etc/init.d/h5000m-net-tune.apk-new ]; then
+	if [ -f /etc/init.d/h5000m-net-tune ] && [ ! -f /root/h5000m-net-tune.init.pre-apk.bak ]; then
+		cp -a /etc/init.d/h5000m-net-tune /root/h5000m-net-tune.init.pre-apk.bak 2>/dev/null || true
+	fi
+	mv -f /etc/init.d/h5000m-net-tune.apk-new /etc/init.d/h5000m-net-tune
+	chmod 0755 /etc/init.d/h5000m-net-tune
+fi
 /usr/sbin/h5000m-net-tune init-config >/dev/null 2>&1 || true
-/etc/init.d/h5000m-net-tune enable >/dev/null 2>&1
-/etc/init.d/rpcd restart >/dev/null 2>&1
+/etc/init.d/h5000m-net-tune enable >/dev/null 2>&1 || true
+/usr/sbin/h5000m-net-tune apply >/dev/null 2>&1 || true
+/etc/init.d/rpcd restart >/dev/null 2>&1 || true
 rm -f /tmp/luci-indexcache* 2>/dev/null
+rm -rf /tmp/luci-modulecache/* 2>/dev/null || true
 exit 0
 EOF
 

@@ -77,11 +77,40 @@ jobs:
           "$SDK_DIR/staging_dir/host/bin/apk" --version
           echo "SDK_DIR=$SDK_DIR" >> "$GITHUB_ENV"
 
+      - name: Install Rust toolchain with musl target
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-unknown-linux-musl
+
+      - name: Build Rust backend from source for Cortex-A53 (no LSE)
+        shell: bash
+        env:
+          STAGING_DIR: ${{ env.SDK_DIR }}/staging_dir
+        run: |
+          set -euxo pipefail
+          SDK_DIR="${SDK_DIR:-$(find "$RUNNER_TEMP/sdk" -maxdepth 1 -type d -name 'immortalwrt-sdk-*' | head -1)}"
+          TC_GCC=$(find "$SDK_DIR/staging_dir" -maxdepth 3 -path '*/bin/aarch64-openwrt-linux-musl-gcc' | head -1)
+          test -n "$TC_GCC"
+          export STAGING_DIR="$(dirname "$TC_GCC")/.."
+          MUSL_LINKER="$TC_GCC" sh tools/build-musl.sh
+          python3 - root/usr/sbin/h5000m-net-tune <<'PYEOF'
+          import struct, sys
+          d = open(sys.argv[1], 'rb').read()
+          assert d[:4] == b'\x7fELF' and d[4] == 2
+          assert struct.unpack_from('<H', d, 18)[0] == 0xb7
+          phoff = struct.unpack_from('<Q', d, 32)[0]
+          phentsize, phnum = struct.unpack_from('<HH', d, 54)
+          types = [struct.unpack_from('<I', d, phoff + i * phentsize)[0] for i in range(phnum)]
+          assert 3 not in types, 'not static'
+          print('Backend static AArch64 ELF verified')
+          PYEOF
+
       - name: Build OpenWrt APK (aarch64_cortex-a53)
         shell: bash
         run: |
           set -euo pipefail
           OUT_DIR="$GITHUB_WORKSPACE/dist"
+          SDK_DIR="${SDK_DIR:-$(find "$RUNNER_TEMP/sdk" -maxdepth 1 -type d -name 'immortalwrt-sdk-*' | head -1)}"
           sudo env SDK_DIR="$SDK_DIR" OUT_DIR="$OUT_DIR" sh tools/build-apk.sh
           sudo chown -R "$(id -u):$(id -g)" "$OUT_DIR"
           ls -lh "$OUT_DIR"

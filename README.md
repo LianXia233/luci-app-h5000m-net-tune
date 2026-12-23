@@ -110,20 +110,20 @@ luci-app-h5000m-net-tune/
 `.apk` 包由 **GitHub Actions CI** 使用官方 ImmortalWrt `mediatek/filogic` SDK 内的 `apk-tools 3.0.5` 打包生成（APKv3 ADB 容器，非 ipk），并在 CI 内通过隔离 rootfs 沙箱 `apk add` 实测安装校验。
 
 - Release 下载页：<https://github.com/LianXia233/luci-app-h5000m-net-tune/releases>
-- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r1.apk`（附同名 `.sha256` 校验文件）
+- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r2.apk`（附同名 `.sha256` 校验文件）
 
 在路由器上执行：
 
 ```bash
-# 上传 luci-app-h5000m-net-tune-1.0.0-r1.apk 到路由器 /tmp 后执行：
+# 上传 luci-app-h5000m-net-tune-1.0.0-r2.apk 到路由器 /tmp 后执行：
 # 未做仓库签名需 --allow-untrusted；apk 3.x 安装本地非仓库文件需 --force-non-repository：
-apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r1.apk
+apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r2.apk
 
 # 卸载（保留用户 UCI 配置）：
 apk del luci-app-h5000m-net-tune
 ```
 
-说明：包内 `post-install` 会自动启用开机自启（`START=30`）、重启 `rpcd` 并清理 LuCI 菜单缓存；`/etc/config/h5000m_net_tune` 声明为 `conffiles`，升级包不会覆盖已修改的配置。已实测确认目标机现有的 `/etc/init.d/h5000m-net-tune` 不属于任何已安装 apk 包，因此安装本包会直接接管覆盖、无文件冲突（如需留档原脚本可先执行 `cp -p /etc/init.d/h5000m-net-tune /root/h5000m-net-tune.init.orig.bak`）。包默认未做 RSA 签名（`apk mkpkg` 未传 `--sign`），如自行持有密钥可设置 `APK_SIGN_KEY=/path/key.pem` 重新打包。
+说明：包内 `post-install` 会自动启用开机自启（`START=30`）、重启 `rpcd` 并清理 LuCI 菜单缓存；`/etc/config/h5000m_net_tune` 声明为 `conffiles`，升级包不会覆盖已修改的配置。若设备已有未被包管理的旧 `/etc/init.d/h5000m-net-tune`，apk 会把新脚本先释放为 `.apk-new`，包内 `post-install` 会自动备份旧脚本（`/root/h5000m-net-tune.init.pre-apk.bak`）并接管替换，无需手工处理。包默认未做 RSA 签名（`apk mkpkg` 未传 `--sign`），如自行持有密钥可设置 `APK_SIGN_KEY=/path/key.pem` 重新打包。
 
 **CI 产出说明**（工作流 `.github/workflows/build-apk.yml`）：
 
@@ -166,14 +166,15 @@ make package/luci-app-h5000m-net-tune/compile V=s
 make package/luci-app-h5000m-net-tune/compile V=s CARGO_FROM_SOURCE=1
 ```
 
-构建产物位于 SDK `bin/targets/mediatek/filogic/`（或 `bin/packages/...`）下，按设备包管理器格式为 `.apk`（ImmortalWrt SNAPSHOT 默认）或 `.ipk`，使用 `apk add --allow-untrusted <pkg>` 或 `opkg install <pkg>` 安装即可。`Makefile` 声明了 `conffiles`（`/etc/config/h5000m_net_tune`），升级包时自动保留配置。
+构建产物位于 SDK `bin/targets/mediatek/filogic/`（或 `bin/packages/...`）下，按设备包管理器格式为 `.apk`（ImmortalWrt SNAPSHOT 默认）或 `.ipk`，使用 `apk add --allow-untrusted --force-non-repository <pkg>` 或 `opkg install <pkg>` 安装即可。`Makefile` 声明了 `conffiles`（`/etc/config/h5000m_net_tune`），升级包时自动保留配置。
 
 ### 从源码自行交叉编译
 
 在已安装 `rustup target add aarch64-unknown-linux-musl` 的 Linux 构建机上执行：
 
 ```bash
-./tools/build-musl.sh
-# 若需指定 OpenWrt SDK 的交叉编译器：
-MUSL_LINKER=/path/to/sdk/staging_dir/toolchain-aarch64_cortex-a53_gcc-*/bin/aarch64-openwrt-linux-musl-gcc ./tools/build-musl.sh
+# 脚本内置 -C target-cpu=cortex-a53 -C target-feature=-lse，避免 ARMv8.1 LSE 原子指令在 Cortex-A53 触发 SIGILL
+sh ./tools/build-musl.sh
+# 使用 OpenWrt SDK 交叉编译器：
+SDK_DIR=/path/to/sdk sh ./tools/build-musl.sh
 ```

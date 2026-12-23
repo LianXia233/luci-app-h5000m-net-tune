@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-h5000m-net-tune
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=1
+PKG_RELEASE:=2
 PKG_LICENSE:=MIT
 
 # Shipped prebuilt binary is a static musl aarch64 ELF compatible with cortex-a53.
@@ -39,6 +39,7 @@ ifneq ($(CARGO_FROM_SOURCE),)
 	( cd $(PKG_BUILD_DIR)/backend && \
 		CARGO_TARGET_DIR=$(PKG_BUILD_DIR)/cargo-target \
 		CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_LINKER="$(TARGET_CROSS)gcc" \
+		CARGO_TARGET_AARCH64_UNKNOWN_LINUX_MUSL_RUSTFLAGS="-C target-cpu=cortex-a53 -C target-feature=-lse" \
 		cargo build --release --target aarch64-unknown-linux-musl )
 	$(INSTALL_BIN) $(PKG_BUILD_DIR)/cargo-target/aarch64-unknown-linux-musl/release/h5000m-net-tune \
 		$(PKG_BUILD_DIR)/root/usr/sbin/h5000m-net-tune
@@ -75,8 +76,11 @@ endef
 define Package/luci-app-h5000m-net-tune/postinst
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] && exit 0
+if [ -f /etc/init.d/h5000m-net-tune.apk-new ]; then
+	mv -f /etc/init.d/h5000m-net-tune.apk-new /etc/init.d/h5000m-net-tune
+	chmod 0755 /etc/init.d/h5000m-net-tune
+fi
 /etc/init.d/h5000m-net-tune enable >/dev/null 2>&1
-/etc/init.d/rpcd restart >/dev/null 2>&1
 rm -f /tmp/luci-indexcache* 2>/dev/null
 exit 0
 endef
