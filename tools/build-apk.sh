@@ -59,7 +59,7 @@ chmod 0644 \
 	"$IDIR/etc/config/h5000m_net_tune" \
 	"$IDIR/usr/share/luci/menu.d/luci-app-h5000m-net-tune.json" \
 	"$IDIR/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json" \
-	"$IDIR/www/luci-static/resources/view/h5000m/net-tune.js" \
+	"$IDIR/www/luci-static/resources/view/h5000m/irq-tune.js" \
 	"$IDIR/www/luci-static/resources/h5000m-net-tune/net-tune.css"
 
 if find "$IDIR" -name '*.lua' | grep -q .; then
@@ -92,6 +92,8 @@ fi
 /etc/init.d/rpcd restart >/dev/null 2>&1 || true
 rm -f /tmp/luci-indexcache* 2>/dev/null
 rm -rf /tmp/luci-modulecache/* 2>/dev/null || true
+rm -f /www/luci-static/resources/view/h5000m/net-tune.js
+touch /www/luci-static/resources/view/h5000m/irq-tune.js /www/luci-static/resources/h5000m-net-tune/net-tune.css 2>/dev/null || true
 exit 0
 EOF
 

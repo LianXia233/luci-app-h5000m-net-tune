@@ -1,15 +1,15 @@
 {
-	"admin/system/h5000m_net_tune": {
-		"title": "中断亲和性与网络调优",
-		"order": 60,
-		"action": {
-			"type": "view",
-			"path": "h5000m/net-tune"
-		},
-		"depends": {
-			"acl": [
-				"luci-app-h5000m-net-tune"
-			]
-		}
-	}
+    "admin/system/h5000m_net_tune": {
+        "title": "中断亲和性与网络调优",
+        "order": 60,
+        "action": {
+            "type": "view",
+            "path": "h5000m/irq-tune"
+        },
+        "depends": {
+            "acl": [
+                "luci-app-h5000m-net-tune"
+            ]
+        }
+    }
 }

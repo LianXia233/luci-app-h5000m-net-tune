@@ -15,7 +15,7 @@ BACKUP_INIT=/root/h5000m-net-tune.init.orig.bak
 rm -f /usr/sbin/h5000m-net-tune
 rm -f /usr/share/luci/menu.d/luci-app-h5000m-net-tune.json
 rm -f /usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json
-rm -f /www/luci-static/resources/view/h5000m/net-tune.js
+rm -f /www/luci-static/resources/view/h5000m/irq-tune.js
 rm -f /www/luci-static/resources/h5000m-net-tune/net-tune.css
 rmdir /www/luci-static/resources/h5000m-net-tune 2>/dev/null || true
 

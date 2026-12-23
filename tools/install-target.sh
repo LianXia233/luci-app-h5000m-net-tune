@@ -45,12 +45,12 @@ mkdir -p /www/luci-static/resources/h5000m-net-tune
 
 cp "$SRC/usr/share/luci/menu.d/luci-app-h5000m-net-tune.json" /usr/share/luci/menu.d/
 cp "$SRC/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json" /usr/share/rpcd/acl.d/
-cp "$SRC/www/luci-static/resources/view/h5000m/net-tune.js" /www/luci-static/resources/view/h5000m/
+cp "$SRC/www/luci-static/resources/view/h5000m/irq-tune.js" /www/luci-static/resources/view/h5000m/
 cp "$SRC/www/luci-static/resources/h5000m-net-tune/net-tune.css" /www/luci-static/resources/h5000m-net-tune/
 
 chmod 0644 /usr/share/luci/menu.d/luci-app-h5000m-net-tune.json \
 	/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json \
-	/www/luci-static/resources/view/h5000m/net-tune.js \
+	/www/luci-static/resources/view/h5000m/irq-tune.js \
 	/www/luci-static/resources/h5000m-net-tune/net-tune.css
 
 # Initialize UCI config from backend defaults if needed, keep boot autostart (START=30).

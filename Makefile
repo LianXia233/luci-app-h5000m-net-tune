@@ -2,7 +2,7 @@ include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-h5000m-net-tune
 PKG_VERSION:=1.0.0
-PKG_RELEASE:=2
+PKG_RELEASE:=3
 PKG_LICENSE:=MIT
 
 # Shipped prebuilt binary is a static musl aarch64 ELF compatible with cortex-a53.
@@ -67,7 +67,7 @@ define Package/luci-app-h5000m-net-tune/install
 	$(INSTALL_DATA) ./root/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json $(1)/usr/share/rpcd/acl.d/
 
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/view/h5000m
-	$(INSTALL_DATA) ./root/www/luci-static/resources/view/h5000m/net-tune.js $(1)/www/luci-static/resources/view/h5000m/
+	$(INSTALL_DATA) ./root/www/luci-static/resources/view/h5000m/irq-tune.js $(1)/www/luci-static/resources/view/h5000m/
 
 	$(INSTALL_DIR) $(1)/www/luci-static/resources/h5000m-net-tune
 	$(INSTALL_DATA) ./root/www/luci-static/resources/h5000m-net-tune/net-tune.css $(1)/www/luci-static/resources/h5000m-net-tune/
@@ -82,6 +82,8 @@ if [ -f /etc/init.d/h5000m-net-tune.apk-new ]; then
 fi
 /etc/init.d/h5000m-net-tune enable >/dev/null 2>&1
 rm -f /tmp/luci-indexcache* 2>/dev/null
+rm -f /www/luci-static/resources/view/h5000m/net-tune.js
+touch /www/luci-static/resources/view/h5000m/irq-tune.js /www/luci-static/resources/h5000m-net-tune/net-tune.css 2>/dev/null || true
 exit 0
 endef
 

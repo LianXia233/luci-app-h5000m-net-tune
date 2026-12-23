@@ -47,6 +47,9 @@ luci-app-h5000m-net-tune/
 │   │       │   └── luci-app-h5000m-net-tune.json  # LuCI 菜单接入点（admin/system/h5000m_net_tune）
 │   │       └── rpcd/acl.d/
 │   │           └── luci-app-h5000m-net-tune.json  # rpcd ACL（file.exec 与 UCI 权限）
+│   └── www/luci-static/resources/
+│       ├── view/h5000m/irq-tune.js             # 纯 JS 可视化视图（menu.d action.path 指向 h5000m/irq-tune）
+│       └── h5000m-net-tune/net-tune.css         # 独立样式表（适配浅色/暗色主题）
 └── tools/
     ├── build-musl.sh                          # 在 Linux 构建机交叉编译 musl 静态后端
     ├── build-apk.sh                           # 调用官方 SDK 的 apk 工具产出 APKv3 包（aarch64_cortex-a53，LF）
@@ -75,8 +78,10 @@ luci-app-h5000m-net-tune/
 
 | 文件 | 职责 |
 |---|---|
-| `view/h5000m/net-tune.js` | LuCI `view.extend` 视图：全局开关（packet_steering、sysctl）、规则表编辑/新增/删除/恢复默认、保存并应用、立即应用、实时 IRQ 与 `effective_affinity` 表（支持过滤、手动绑定、5 秒可选自动刷新且不打断表单输入）、sysctl 当前值、应用报告与日志展示。所有文本通过 `textContent` 渲染，无 XSS/HTML 注入。 |
-| `h5000m-net-tune/net-tune.css` | 独立样式表（卡片、徽标、提示条、表格、响应式网格），由 JS 动态挂载 `<link>` 引入。 |
+| `view/h5000m/irq-tune.js` | 可视化零手填 LuCI 视图：场景预设卡（内嵌 SVG 拓扑图）、设备分组卡片（彩色 CPU 胶囊多选，自动生成合法 cpulist）、三种中断监控视图（设备卡片 / CPU 热力矩阵 / 亲和性对照表）、实时速率采样、分类与核心聚焦筛选、弹窗式单次绑定、中文结构化执行报告与轻提示。全页 **0 个文本输入框**，无需填写正则、CPU 列表或文件路径；自动识别已有硬件中断供点选添加分组。所有文本经 `textContent` 写入，不拼 HTML，零注入面。 |
+| `h5000m-net-tune/net-tune.css` | 独立样式表：复用 LuCI Vantage 主题变量（`--s1/--s2/--line/--accent/--ok/--warn/--info` 等），原生支持浅色与暗色模式，带响应式网格与吸顶操作栏，由 JS 动态挂载带版本参数的 `<link>` 引入。 |
+
+> **视图路径与缓存说明**：自 `1.0.0-r3` 起视图模块路径为 `h5000m/irq-tune`（文件 `irq-tune.js`），菜单 JSON 的 `action.path` 同步指向它；安装脚本会清理旧版 `net-tune.js` 并 `touch` 新静态文件，避免浏览器因旧 Last-Modified 启发式缓存继续使用旧页面。此外，Hero 主标题使用带 `role="heading"` 的容器元素，避免 Vantage 的重复标题自动隐藏规则（`.vt-repeat`）将其折叠为 1px。
 
 ## 3. 与原实现的一致性
 
@@ -97,7 +102,7 @@ luci-app-h5000m-net-tune/
 
 - **菜单文件** `root/usr/share/luci/menu.d/luci-app-h5000m-net-tune.json`：
   - 路径键：`"admin/system/h5000m_net_tune"`（父级 `admin/system` 由 LuCI 自带菜单提供）。
-  - `"action": { "type": "view", "path": "h5000m/net-tune" }`：LuCI 前端直接实例化 `view/h5000m/net-tune.js`（与实机现有 `h5000m-netmode` 的 `type: "view"` 模式一致，不经过任何 Lua 控制器）。
+  - `"action": { "type": "view", "path": "h5000m/irq-tune" }`：LuCI 前端直接实例化 `view/h5000m/irq-tune.js`（与实机现有 `h5000m-netmode` 的 `type: "view"` 模式一致，不经过任何 Lua 控制器）。
   - `"depends": { "acl": ["luci-app-h5000m-net-tune"] }`：仅有该 ACL 的用户可见菜单。
 - **ACL 文件** `root/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json`：
   - 授权 `file`：`"/usr/sbin/h5000m-net-tune": ["exec"]` 与 `uci`：`h5000m_net_tune`。
@@ -110,14 +115,14 @@ luci-app-h5000m-net-tune/
 `.apk` 包由 **GitHub Actions CI** 使用官方 ImmortalWrt `mediatek/filogic` SDK 内的 `apk-tools 3.0.5` 打包生成（APKv3 ADB 容器，非 ipk），并在 CI 内通过隔离 rootfs 沙箱 `apk add` 实测安装校验。
 
 - Release 下载页：<https://github.com/LianXia233/luci-app-h5000m-net-tune/releases>
-- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r2.apk`（附同名 `.sha256` 校验文件）
+- 资产文件名：`luci-app-h5000m-net-tune-1.0.0-r3.apk`（附同名 `.sha256` 校验文件）
 
 在路由器上执行：
 
 ```bash
-# 上传 luci-app-h5000m-net-tune-1.0.0-r2.apk 到路由器 /tmp 后执行：
+# 上传 luci-app-h5000m-net-tune-1.0.0-r3.apk 到路由器 /tmp 后执行：
 # 未做仓库签名需 --allow-untrusted；apk 3.x 安装本地非仓库文件需 --force-non-repository：
-apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r2.apk
+apk add --allow-untrusted --force-non-repository /tmp/luci-app-h5000m-net-tune-1.0.0-r3.apk
 
 # 卸载（保留用户 UCI 配置）：
 apk del luci-app-h5000m-net-tune

@@ -137,7 +137,7 @@ jobs:
           test -x "$TR/usr/sbin/h5000m-net-tune"
           test -f "$TR/usr/share/luci/menu.d/luci-app-h5000m-net-tune.json"
           test -f "$TR/usr/share/rpcd/acl.d/luci-app-h5000m-net-tune.json"
-          test -f "$TR/www/luci-static/resources/view/h5000m/net-tune.js"
+          test -f "$TR/www/luci-static/resources/view/h5000m/irq-tune.js"
           test -f "$TR/www/luci-static/resources/h5000m-net-tune/net-tune.css"
           python3 - "$TR/usr/sbin/h5000m-net-tune" <<'PYEOF'
           import struct, sys
