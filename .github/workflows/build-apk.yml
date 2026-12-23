@@ -93,8 +93,8 @@ jobs:
           SDK_APK="$SDK_DIR/staging_dir/host/bin/apk"
           WORK="$RUNNER_TEMP/apk-verify"
           TR="$WORK/rootfs"
-          sudo mkdir -p "$WORK/empty" "$TR/etc/apk"
-          echo "aarch64_cortex-a53" | sudo tee "$TR/etc/apk/arch" >/dev/null
+          mkdir -p "$WORK/empty" "$TR/etc/apk"
+          echo "aarch64_cortex-a53" > "$TR/etc/apk/arch"
 
           "$SDK_APK" mkpkg --info "name:luci-base" --info "version:1" --info "arch:aarch64_cortex-a53" --files "$WORK/empty" --output "$WORK/luci-base.apk"
           "$SDK_APK" mkpkg --info "name:rpcd" --info "version:1" --info "arch:aarch64_cortex-a53" --files "$WORK/empty" --output "$WORK/rpcd.apk"
